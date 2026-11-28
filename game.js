@@ -474,6 +474,13 @@ function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
 function update(realDt) {
   if (!G || G.over) return;
   // 始まる前のカウントダウン（実際の秒）
+  // ランクマッチの始まり：対戦する2人を見せている間は、カウントダウンも始めない
+  if (G.intro > 0) {
+    G.intro -= realDt;
+    if (G.intro < VS_FADE) $('vsIntro').classList.add('out');
+    if (G.intro <= 0) $('vsIntro').hidden = true;
+    return;
+  }
   if (G.countdown > 0) {
     G.countdown -= realDt;
     if (G.countdown <= 0) G.startFlash = 0.8;
@@ -1667,7 +1674,7 @@ function updateHud() {
     else if (legalTargets(sel).some(t => !t.cap && helpsAt(sel, t.x, t.y))) hint = '緑の「助」へ動くと助太刀になります';
     else hint = `行き先を押すか、回すボタンで向きを変える（${Math.round(CFG.ROTATE_TIME / G.speed)}秒）`;
   }
-  const cd = G.countdown > 0 ? String(Math.ceil(G.countdown)) : G.startFlash > 0 ? 'START!' : '';
+  const cd = G.intro > 0 ? '' : G.countdown > 0 ? String(Math.ceil(G.countdown)) : G.startFlash > 0 ? 'START!' : '';
   if (cd !== $('count').dataset.v) {
     $('count').dataset.v = cd;
     // 表示は全角（数字は ０〜９、START! は ＳＴＡＲＴ！）。美咲フォントの全角の字を使う
@@ -1809,7 +1816,25 @@ function startGame(diff, watch = false, rank = null, pair = null) {
     if (cpu) { FACE.paint(fc, cpu); FACE.tint(fc, 'rgba(63,220,120,0.25)'); }
   }
   document.documentElement.classList.toggle('watch', !!watch);
+  showVsIntro(rank && !watch && !pair ? rank : null);
   hudCache = '';
+}
+// ランクマッチの始まり：相手（右上）と自分（左下）の顔と名前を大きく出す。VS_INTRO 秒たったら消えて、カウントダウンへ
+const VS_INTRO = 6, VS_FADE = 0.5;
+const zen = s => String(s).replace(/[0-9A-Z!]/g, c => String.fromCharCode(c === '!' ? 0xFF01 : c.charCodeAt(0) + 0xFEE0));   // 全角に（美咲・よだかの字）
+function showVsIntro(rank) {
+  const el = $('vsIntro');
+  el.hidden = true; el.classList.remove('out', 'hold');
+  if (!rank || typeof FACE === 'undefined') { G.intro = 0; return; }
+  FACE.paint($('vsFaceCpu'), G.faces[1]);
+  FACE.paint($('vsFaceYou'), G.faces[0]);
+  $('vsNameCpu').textContent = zen(rank.name);
+  $('vsRankCpu').textContent = rank.rankLabel || '';
+  $('vsNameYou').textContent = zen(rank.myName || 'YOU');
+  $('vsRankYou').textContent = rank.myName ? (rank.myRankLabel || '') : '未登録';
+  void el.offsetWidth;   // アニメーションを最初から
+  el.hidden = false;
+  G.intro = VS_INTRO;
 }
 const WATCH_NEXT = 10; // 観戦：試合が終わってから次の対戦まで（秒）
 function endGame(winner) {
@@ -1941,6 +1966,7 @@ function frame(now) {
   // 横向きの間は試合を止めて「縦にしてください」を出す
   const sideways = phoneIsLandscape();
   if ($('portrait').hidden === sideways) $('portrait').hidden = !sideways;
+  if (G && G.intro > 0) $('vsIntro').classList.toggle('hold', !!G.paused || !!sideways);   // メニュー・確認の間は、登場の動きも止める
   if (!sideways && !(G && G.paused)) update(dt); // 確認が出ている間は止める
   draw();
   updateHud();

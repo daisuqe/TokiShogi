@@ -17,6 +17,7 @@ const RankUI = (() => {
       startGame('rank', false, {
         name: opp.name, rankLabel: place(opp.rank), strength: RankCore.strengthOf(opp.rating), params: opp.params,
         nonce: opp.nonce, first: !!opp.first, oppRating: opp.rating, myName: me.registered ? me.name : null,
+        myRankLabel: me.registered ? (me.inRanking === false ? '圏外' : place(me.rank)) : '',
         avatar: opp.avatar || null,   // 相手の顔（ユーザーならその人が決めた顔、COM は名前から決まる顔）
       });
     } catch (e) {
