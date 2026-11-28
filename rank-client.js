@@ -16,6 +16,53 @@ const RankClient = (() => {
   const KEY_LOCAL = 'toki-rank-local-v1';
   const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できなくても動く */ } };
+  // 名前の持ち主の印 { name, token } は、消えても戻せるように3か所にしまう（localStorage・Cookie・IndexedDB）。
+  // iPhone のホーム画面アプリなどで、アプリを閉じると localStorage が消えることがあるため
+  const COOKIE_ME = 'toki-rank-me';
+  const cookiePath = () => location.pathname.replace(/[^/]*$/, '') || '/';
+  function cookieGet() {
+    const m = document.cookie.split('; ').find(c => c.startsWith(COOKIE_ME + '='));
+    try { return m ? JSON.parse(decodeURIComponent(m.slice(COOKIE_ME.length + 1))) : null; } catch (e) { return null; }
+  }
+  function cookieSet(v) {
+    try {
+      document.cookie = `${COOKIE_ME}=${encodeURIComponent(JSON.stringify(v))}; max-age=${400 * 86400}; path=${cookiePath()}; SameSite=Lax` + (location.protocol === 'https:' ? '; Secure' : '');
+    } catch (e) { /* 保存できなくても動く */ }
+  }
+  function idb(mode, fn) {
+    return new Promise(resolve => {
+      try {
+        const rq = indexedDB.open('toki-rank', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+        rq.onerror = () => resolve(null);
+        rq.onsuccess = () => {
+          try {
+            const tx = rq.result.transaction('kv', mode), r = fn(tx.objectStore('kv'));
+            tx.oncomplete = () => { resolve(r && 'result' in r ? r.result : null); rq.result.close(); };
+            tx.onerror = tx.onabort = () => { resolve(null); rq.result.close(); };
+          } catch (e) { resolve(null); }
+        };
+      } catch (e) { resolve(null); }
+    });
+  }
+  const okMe = v => v && typeof v.name === 'string' && typeof v.token === 'string' && v.token.length >= 16;
+  function saveMe(v) {
+    save(KEY_ME, v); cookieSet(v);
+    idb('readwrite', st => st.put(v, KEY_ME));
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* 頼めなくても動く */ }   // 消さないでとブラウザに頼む
+  }
+  // しまった場所のどれかに残っていれば、それを使い、ほかの場所にもしまいなおす
+  async function loadMe() {
+    const a = load(KEY_ME);
+    if (okMe(a)) { if (!okMe(cookieGet())) cookieSet(a); return a; }
+    const b = cookieGet();
+    const c = okMe(b) ? b : await idb('readonly', st => st.get(KEY_ME));
+    if (okMe(c)) { saveMe(c); return c; }
+    return null;
+  }
+  // 引き継ぎコード：印（token）を、人が書き写せる形にする（4文字ずつ区切った英数字）
+  const codeOf = token => token.toUpperCase().match(/.{1,4}/g).join('-');
+  const tokenOf = code => String(code || '').toLowerCase().replace(/[^0-9a-f]/g, '');
   const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   const pubRow = r => ({ name: r.name, rank: r.rank, rating: Math.round(r.rating), isCom: !!r.isCom, params: r.params || RC.neutralStyle(), avatar: r.avatar || null });
   // 登録のときに送る顔：この端末で決めた顔（まだなら、名前から決まる顔）
@@ -58,7 +105,7 @@ const RankClient = (() => {
         const pv = RC.previewEntry(users(), st.coms, rating);
         const token = newToken();
         st.user = { name, rating, games: 1, wins: result >= 1 ? 1 : 0, losses: result >= 1 ? 0 : 1, params: null, avatar: myAvatar(name) };
-        save(KEY_ME, { name, token });
+        saveMe({ name, token });
         persist();
         return { ok: true, registered: pv.registered, rank: pv.rank };
       },
@@ -81,13 +128,15 @@ const RankClient = (() => {
         persist();
         return { ok: !!st.user.avatar };
       },
+      async myCode() { return null; },
+      async useCode() { return { ok: false, error: 'サーバーにつながっていません' }; },
     };
   }
 
   // ===== サーバー（Cloudflare Workers）のランキング =====
   function remoteBackend(base) {
     const api = async (path, body) => {
-      const mine = load(KEY_ME);
+      const mine = await loadMe();
       const res = await fetch(base + path, {
         method: body ? 'POST' : 'GET',
         headers: body ? { 'Content-Type': 'application/json' } : undefined,
@@ -98,7 +147,7 @@ const RankClient = (() => {
     return {
       async ranking() { return (await api('/api/ranking')).rows || []; },
       async me() {
-        const mine = load(KEY_ME);
+        const mine = await loadMe();
         if (!mine) return { registered: false };
         const r = await api('/api/me', {});
         return r.registered ? r : { registered: false };
@@ -107,17 +156,28 @@ const RankClient = (() => {
       async preview(opp, result, margin) { return api('/api/preview', { opp: opp.name, result, margin }); },
       async register(name, opp, result, margin) {
         const token = newToken();
-        const mine = load(KEY_ME);
+        const mine = await loadMe();
         const r = await fetch(base + '/api/register', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, token, opp: opp.name, nonce: opp.nonce, result, margin, avatar: myAvatar(name) }),
         }).then(x => x.json());
-        if (r.ok) save(KEY_ME, { name, token });
-        else if (mine) save(KEY_ME, mine);
+        if (r.ok && r.registered) saveMe({ name, token });   // ランキングに入ったときだけ、印をしまう
+        else if (mine) saveMe(mine);
         return r;
       },
       async submit(nonce, result, params) { return api('/api/result', { nonce, result, params }); },
       async setAvatar(avatar) { return api('/api/avatar', { avatar: RC.cleanAvatar(avatar) }); },
+      // 引き継ぎコード：自分のコードを見る／ほかの端末のコードで、その名前を引き継ぐ
+      async myCode() { const m = await loadMe(); return m ? { name: m.name, code: codeOf(m.token) } : null; },
+      async useCode(name, code) {
+        name = RC.cleanName(name);
+        const token = tokenOf(code);
+        if (!RC.validName(name) || token.length < 16) return { ok: false, error: '名前とコードを確かめてください' };
+        const r = await fetch(base + '/api/me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, token }) }).then(x => x.json());
+        if (!r.registered) return { ok: false, error: '名前かコードがちがいます' };
+        saveMe({ name, token });
+        return { ok: true, name };
+      },
     };
   }
 

@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="font.css?v=20261125b">
 <link rel="stylesheet" href="font-misaki.css?v=20261127a">
 <link rel="stylesheet" href="font-yodaka.css?v=20261128a">
-<link rel="stylesheet" href="style.css?v=20261129g">
+<link rel="stylesheet" href="style.css?v=20261129i">
 </head>
 <body>
 <main>
@@ -204,6 +204,7 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
     <button id="rvStart" class="primary" type="button">MATCH START</button>
     <button id="rvTable" type="button">ランキングを見る</button>
     <button id="rvEdit" type="button" aria-haspopup="dialog">CHARACTER EDIT</button>
+    <button id="rvCarry" type="button" aria-haspopup="dialog">引き継ぎコード</button>
     <button id="rvBack" type="button">もどる</button>
   </div>
 </div>
@@ -245,6 +246,27 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
   </div>
 </div>
 
+<!-- ランキング：引き継ぎコード。登録した人はコードを見る、まだの人は名前とコードを入れて引き継ぐ -->
+<div id="carryDlg" class="overlay apps-dlg" role="dialog" aria-modal="true" aria-labelledby="carryTitle" hidden>
+  <div class="panel apps-panel entry-panel carry-panel">
+    <h3 id="carryTitle" class="menu-title">引き継ぎコード</h3>
+    <p id="carryMsg" class="apps-msg"></p>
+    <div id="carryShow">
+      <p class="carry-name" id="carryName"></p>
+      <p class="carry-code" id="carryCode"></p>
+    </div>
+    <div id="carryInput">
+      <label class="entry-name">Name <input id="carryNameIn" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Name"></label>
+      <label class="entry-name carry-code-in">Code <input id="carryCodeIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code"></label>
+    </div>
+    <p id="carryErr" class="entry-err" hidden></p>
+    <div class="apps-btns">
+      <button id="carryYes" type="button">コピー</button>
+      <button id="carryNo" type="button">とじる</button>
+    </div>
+  </div>
+</div>
+
 <!-- ランキング：順位表 -->
 <div id="tableDlg" class="overlay apps-dlg" role="dialog" aria-modal="true" aria-labelledby="tableTitle" hidden>
   <div class="panel table-panel">
@@ -266,10 +288,10 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
 <script src="sound.js?v=20261129c"></script>
 <script src="rank-core.js?v=20261129a"></script>
 <script src="face.js?v=20261129c"></script>
-<script src="rank-client.js?v=20261129a"></script>
+<script src="rank-client.js?v=20261129b"></script>
 <script src="game.js?v=20261129o"></script>
 <script src="live.js?v=20261129d"></script>
-<script src="rank-ui.js?v=20261129a"></script>
+<script src="rank-ui.js?v=20261129c"></script>
 <script>
 /* ビルド番号：style.css の ?v= の値（更新のたびに変える版数）をそのまま出す */
 (function(){var l=document.querySelector('link[href^="style.css"]'),m=l&&/[?&]v=([^&]+)/.exec(l.getAttribute("href")),e=document.getElementById("build");if(e&&m)e.textContent="build "+m[1];})();

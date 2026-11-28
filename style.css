@@ -466,3 +466,10 @@ button.quit-btn:hover:not(:disabled) { opacity: 1; color: var(--g5); border: non
 
 /* START!（全角6文字）：盤の幅に合わせて大きさを決め、1行に収める（折り返さない） */
 .count.word { white-space: nowrap; font-size: 64px; }   /* 大きさは game.js が盤の幅に合わせて決める */
+
+/* 引き継ぎコード */
+.carry-panel .apps-msg { white-space: pre-line; font-size: 14px; }
+.carry-name { margin: 4px 0; font-size: 24px; letter-spacing: 0.2em; color: var(--g5); }
+.carry-code { margin: 0 0 12px; font-size: 17px; letter-spacing: 0.06em; color: var(--g5); user-select: all; -webkit-user-select: all; word-break: break-all; white-space: pre-line; line-height: 1.5; }
+.carry-code-in input { width: 13em; font-size: 15px; letter-spacing: 0.04em; }
+#carryShow[hidden], #carryInput[hidden] { display: none; }

@@ -142,6 +142,43 @@ const RankUI = (() => {
   }
   const closeView = () => { $('rankView').hidden = true; };
 
+  // 引き継ぎコード：登録した人は自分のコードを見てコピー。まだの人（アプリを消した・別の端末）は名前とコードで引き継ぐ
+  async function openCarry() {
+    const dlg = $('carryDlg'), err = t => { $('carryErr').textContent = t; $('carryErr').hidden = !t; };
+    err('');
+    const me = await RankClient.me().catch(() => ({ registered: false }));
+    const mine = me.registered ? await RankClient.myCode() : null;
+    $('carryShow').hidden = !mine; $('carryInput').hidden = !!mine;
+    if (mine) {
+      $('carryMsg').textContent = '別の端末や、アプリを消したあとでも、この名前とコードで続きから遊べます。\nコードは人に見せないでください。';
+      $('carryName').textContent = mine.name; $('carryCode').textContent = mine.code.replace(/^((?:[^-]+-){3}[^-]+)-/, '$1\n');   // 2行に分けて見せる
+      $('carryYes').textContent = 'コピー';
+      $('carryYes').onclick = async () => {
+        try { await navigator.clipboard.writeText(`${mine.name} ${mine.code}`); err(''); $('carryYes').textContent = 'コピーしました'; }
+        catch (e) { err('コピーできませんでした。書き写してください'); }
+      };
+    } else {
+      $('carryMsg').textContent = '前に登録した名前と、その引き継ぎコードを入れてください。';
+      $('carryNameIn').value = ''; $('carryCodeIn').value = '';
+      $('carryYes').textContent = '引き継ぐ';
+      $('carryYes').onclick = async () => {
+        $('carryYes').disabled = true;
+        try {
+          const r = await RankClient.useCode($('carryNameIn').value, $('carryCodeIn').value);
+          if (!r.ok) { err(r.error); return; }
+          dlg.hidden = true; openView();
+        } catch (e) { err('つながりません。しばらくしてからもう一度'); }
+        finally { $('carryYes').disabled = false; }
+      };
+    }
+    dlg.hidden = false;
+    (mine ? $('carryNo') : $('carryNameIn')).focus();
+  }
+  $('carryNameIn').addEventListener('input', () => { $('carryNameIn').value = RankCore.cleanName($('carryNameIn').value); });
+  $('carryNo').addEventListener('click', () => { $('carryDlg').hidden = true; $('rvCarry').focus(); });
+  $('carryDlg').addEventListener('click', e => { if (e.target === $('carryDlg')) $('carryDlg').hidden = true; });
+  $('rvCarry').addEventListener('click', openCarry);
+
   // ===== キャラクターエディット（xwordx と同じ部品）。変えるたびに、この端末に保存し、少し待ってサーバーにも登録しなおす =====
   let myName = null, cur = null, built = false, upTimer = 0, dirty = false;
   const edOptions = [];
