@@ -21,6 +21,9 @@
 <link rel="icon" type="image/png" sizes="16x16" href="icons/icon16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!-- Android のホーム画面：iPhone と同じ 180×180 の絵を使う（タブは上の 16・32 のまま） -->
+<link rel="icon" type="image/png" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="刻将棋">
 <link rel="stylesheet" href="font.css?v=20261125b">
 <link rel="stylesheet" href="font-misaki.css?v=20261127a">
@@ -302,6 +305,12 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
 <script>
 /* ビルド番号：style.css の ?v= の値（更新のたびに変える版数）をそのまま出す */
 (function(){var l=document.querySelector('link[href^="style.css"]'),m=l&&/[?&]v=([^&]+)/.exec(l.getAttribute("href")),e=document.getElementById("build");if(e&&m)e.textContent="build "+m[1];})();
+</script>
+<script>
+/* オフラインでも遊べるように（sw.js）。ファイルを直接開いたときは使わない */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
 </script>
 </body>
 </html>

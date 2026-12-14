@@ -30,7 +30,7 @@
 | `rank-core.js` | ランキングの計算（Elo・順位・相手選び）。ゲームとサーバーで共通 |
 | `rank-client.js` | ランキングの窓口（端末の中だけ／サーバー）。`RANK_API` にサーバーの URL を入れる |
 | `rank-ui.js` | ランキング戦の画面（登録・結果・順位表） |
-| `server/` | ランキングサーバー（Cloudflare Workers + D1）。`server/README.md` を見てください |
+| `_work/server/` | ランキングサーバー（Cloudflare Workers + D1）。公開しない（git にも入れない）。`_work/server/README.md` を見てください |
 | `sound.js` | 効果音（和風。音のファイルは使わず、ブラウザで作る） |
 | `face.js` | 顔（xwordx と同じ 16×16 のドット絵）。部品と色の一覧、COM の顔（名前から決まる）、キャラクターエディットで使う |
 | `face/` | 顔の部品（目・口）と表情（勝ち・負け）の絵 |

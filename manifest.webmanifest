@@ -1,0 +1,16 @@
+{
+  "name": "刻将棋",
+  "short_name": "刻将棋",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#010805",
+  "theme_color": "#010805",
+  "icons": [
+    {
+      "src": "icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
