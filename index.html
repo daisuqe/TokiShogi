@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="font.css?v=20261125b">
 <link rel="stylesheet" href="font-misaki.css?v=20261127a">
 <link rel="stylesheet" href="font-yodaka.css?v=20261129a">
-<link rel="stylesheet" href="style.css?v=20261129l">
+<link rel="stylesheet" href="style.css?v=20261215b">
 </head>
 <body>
 <main>
@@ -121,7 +121,12 @@
       <li>敵陣（色のついた2段）で、成りボタンで成る</li>
       <li>動き出した駒の元のマスには、その駒がマスを離れるまで入れない</li>
       <li>王と玉だけになったら引き分け</li>
+      <li>下のオフラインモードスイッチをオンにすると電波の届かない場所でも遊べます</li>
     </ul>
+    <!-- オフラインモード：オンのときだけ sw.js でゲームのファイルを保存する（はじめはオフ） -->
+    <div class="offline">
+      <button id="setOffline" type="button" aria-pressed="false">Offline OFF</button>
+    </div>
   </div>
   <!-- 右上：アプリ一覧へ移動するボタン（アイコンは game.js が 16×16 のデータから描く） -->
   <button id="appsBtn" class="apps-btn" type="button" aria-label="App list" aria-haspopup="dialog"><canvas id="appsIcon" width="16" height="16"></canvas></button>
@@ -307,10 +312,26 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
 (function(){var l=document.querySelector('link[href^="style.css"]'),m=l&&/[?&]v=([^&]+)/.exec(l.getAttribute("href")),e=document.getElementById("build");if(e&&m)e.textContent="build "+m[1];})();
 </script>
 <script>
-/* オフラインでも遊べるように（sw.js）。ファイルを直接開いたときは使わない */
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-}
+/* オフラインモード（sw.js）。はじめはオフ。オンにすると、ゲームのファイルを保存して電波がなくても遊べる。
+   オフにすると、登録を外して保存したファイルも消す。ファイルを直接開いたときは使えない */
+(function () {
+  var KEY = 'toki-offline', btn = document.getElementById('setOffline');
+  var can = 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+  var get = function () { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
+  var put = function (v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} };
+  function show(on) { btn.textContent = on ? 'Offline ON' : 'Offline OFF'; btn.setAttribute('aria-pressed', String(on)); }
+  function enable() { return navigator.serviceWorker.register('sw.js').catch(function () {}); }
+  function disable() {
+    return navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })
+      .then(function () { return window.caches ? caches.keys() : []; })
+      .then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('tokishogi-') === 0; }).map(function (k) { return caches.delete(k); })); })
+      .catch(function () {});
+  }
+  if (!can) { show(false); btn.disabled = true; return; }
+  show(get());
+  window.addEventListener('load', function () { get() ? enable() : disable(); });
+  btn.addEventListener('click', function () { var on = !get(); put(on); show(on); on ? enable() : disable(); });
+})();
 </script>
 </body>
 </html>

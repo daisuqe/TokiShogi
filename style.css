@@ -506,3 +506,9 @@ button.quit-btn:hover:not(:disabled) { opacity: 1; color: var(--g5); border: non
 @keyframes vsFromLeft { from { transform: translateX(-110vw); } to { transform: none; } }
 @keyframes vsFromRight { from { transform: translateX(110vw); } to { transform: none; } }
 @keyframes vsPop { 0% { opacity: 0; transform: scale(2.4); } 70% { opacity: 1; transform: scale(0.92); } 100% { opacity: 1; transform: none; } }
+
+/* オフラインモード：ルール説明の下。スイッチは設定のボタンと同じ見た目 */
+.offline { display: flex; flex-direction: column; align-items: center; margin: 0 0 18px; }
+.offline .settings-title { margin-top: 0; }
+#setOffline { min-width: 7em; padding: 6px 12px; font-size: 13px; letter-spacing: 0.04em; }
+#setOffline[aria-pressed="false"] { opacity: 0.5; color: var(--g3); }
